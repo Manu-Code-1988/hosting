@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Snake con Niveles</title>
+  <style>
+    body {
+      margin: 0;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #111;
+      color: #fff;
+      font-family: Arial, sans-serif;
+    }
+
+    .game {
+      text-align: center;
+    }
+
+    canvas {
+      background: #000;
+      border: 3px solid #0f0;
+    }
+
+    .score {
+      margin-top: 10px;
+      font-size: 18px;
+    }
+
+    .instructions {
+      font-size: 14px;
+      color: #aaa;
+    }
+  </style>
+</head>
+<body>
+  <div class="game">
+    <h1>🐍 Snake</h1>
+    <canvas id="game" width="400" height="400"></canvas>
+    <div class="score">
+      Puntaje: <span id="score">0</span> |
+      Nivel: <span id="level">1</span>
+    </div>
+    <div class="instructions">Usa las flechas del teclado</div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+
+    const box = 20;
+    const rows = canvas.width / box;
+
+    let snake = [{ x: 9 * box, y: 10 * box }];
+    let direction = "RIGHT";
+    let score = 0;
+
+    let level = 1;
+    let speed = 120;
+    let game;
+
+    let food = randomFood();
+
+    document.addEventListener("keydown", changeDirection);
+
+    function changeDirection(e) {
+      if (e.key === "ArrowLeft" && direction !== "RIGHT") direction = "LEFT";
+      if (e.key === "ArrowUp" && direction !== "DOWN") direction = "UP";
+      if (e.key === "ArrowRight" && direction !== "LEFT") direction = "RIGHT";
+      if (e.key === "ArrowDown" && direction !== "UP") direction = "DOWN";
+    }
+
+    function randomFood() {
+      return {
+        x: Math.floor(Math.random() * rows) * box,
+        y: Math.floor(Math.random() * rows) * box
+      };
+    }
+
+    function collision(head, body) {
+      return body.some(seg => head.x === seg.x && head.y === seg.y);
+    }
+
+    function updateLevel() {
+      let newLevel = 1;
+
+      if (score >= 15) newLevel = 4;
+      else if (score >= 10) newLevel = 3;
+      else if (score >= 5) newLevel = 2;
+
+      if (newLevel !== level) {
+        level = newLevel;
+        document.getElementById("level").innerText = level;
+
+        speed = 160 - level * 25;
+        clearInterval(game);
+        game = setInterval(draw, speed);
+      }
+    }
+
+    function drawWalls() {
+      if (level < 3) return;
+
+      ctx.fillStyle = "#555";
+      for (let i = 5; i < 15; i++) {
+        ctx.fillRect(i * box, 5 * box, box, box);
+        ctx.fillRect(i * box, 14 * box, box, box);
+      }
+    }
+
+    function hitWall(head) {
+      if (level < 3) return false;
+
+      for (let i = 5; i < 15; i++) {
+        if (
+          (head.x === i * box && head.y === 5 * box) ||
+          (head.x === i * box && head.y === 14 * box)
+        ) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      drawWalls();
+
+      snake.forEach((seg, i) => {
+        ctx.fillStyle = i === 0 ? "#0f0" : "#0a0";
+        ctx.fillRect(seg.x, seg.y, box, box);
+      });
+
+      ctx.fillStyle = "red";
+      ctx.fillRect(food.x, food.y, box, box);
+
+      let headX = snake[0].x;
+      let headY = snake[0].y;
+
+      if (direction === "LEFT") headX -= box;
+      if (direction === "UP") headY -= box;
+      if (direction === "RIGHT") headX += box;
+      if (direction === "DOWN") headY += box;
+
+      if (headX === food.x && headY === food.y) {
+        score++;
+        document.getElementById("score").innerText = score;
+        food = randomFood();
+        updateLevel();
+      } else {
+        snake.pop();
+      }
+
+      const newHead = { x: headX, y: headY };
+
+      if (
+        headX < 0 ||
+        headY < 0 ||
+        headX >= canvas.width ||
+        headY >= canvas.height ||
+        collision(newHead, snake) ||
+        hitWall(newHead)
+      ) {
+        clearInterval(game);
+        alert(`Game Over 😵\nPuntaje: ${score}\nNivel alcanzado: ${level}`);
+        location.reload();
+      }
+
+      snake.unshift(newHead);
+    }
+
+    game = setInterval(draw, speed);
+  </script>
+</body>
+</html>
